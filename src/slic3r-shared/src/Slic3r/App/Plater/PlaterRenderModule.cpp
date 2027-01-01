@@ -1,4 +1,5 @@
 #include "Slic3r/App/Plater/PlaterRenderModule.hpp"
+#include "Slic3r/App/Lua/SliceHookPlugins.hpp"
 
 #include "Slic3r/App/Plater/ThumbnailRenderer.hpp"
 
@@ -339,6 +340,9 @@ void PlaterRenderModule::on_init(
     init_scene();
 
     m_plugin_system.rescan();
+    m_project_interactor.slicing_interactor().set_slice_hook_provider(Lua::slice_hook_provider(
+        [this]() -> const auto& { return m_plugin_system.plugins(); }
+    ));
 
     init_scene_layout();
     init_dialog_navigation();

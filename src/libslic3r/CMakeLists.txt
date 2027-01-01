@@ -307,6 +307,7 @@ set(SLIC3R_SOURCES
     src/libslic3r/PrintState.hpp
     src/libslic3r/PrintObject.cpp
     src/libslic3r/PrintObjectSlice.cpp
+    src/libslic3r/SliceHookApply.cpp
     src/libslic3r/PrintRegion.cpp
     src/libslic3r/ShortEdgeCollapse.cpp
     src/libslic3r/ShortEdgeCollapse.hpp
@@ -414,6 +415,7 @@ set(SLIC3R_PUBLIC_HEADERS
     include/libslic3r/ExtruderCandidates.hpp
     include/libslic3r/GeneratedSupportPoints.hpp
     include/libslic3r/IPrint.hpp
+    include/libslic3r/SliceHook.hpp
     include/libslic3r/InitPrint.hpp
     include/libslic3r/PrintSteps.hpp
     include/libslic3r/SerializedConfig.hpp

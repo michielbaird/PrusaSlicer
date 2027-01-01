@@ -1,0 +1,10 @@
+{
+  "id": "com.example.finewalls",
+  "name": "Fine walls (upright only)",
+  "license": "AGPL-3.0-only",
+  "min_slicer_version": "3.0.0-alpha11",
+  "version": "0.1.0",
+  "author": "example",
+  "description": "Prints outer walls in thin passes. Does not follow slopes yet.",
+  "required_apis": { "slice.plugin": "1.0.0" }
+}

@@ -108,6 +108,11 @@ public:
     );
     ~SlicingInteractor();
 
+    /**
+     * @brief Where the slice_plugin setting gets its hooks, from the next update on.
+     */
+    void set_slice_hook_provider(SliceHookProvider provider);
+
     /* WARNING!
      * Update won't be performed immediately if the background process is running. Rather, the
      * process will be signaled to stop and the update scheduled after the stop happens. This means
@@ -180,6 +185,7 @@ private:
     Domain::SelectionId m_current_project_id{Domain::INVALID_ID};
     Platform::IMainThreadDispatcher& m_dispatcher;
     IThumbnailImageGenerator& m_thumbnail_image_generator;
+    SliceHookProvider m_slice_hook_provider;
 
     // Keep the threads last to be destroyed first.
     std::map<Domain::SlicingId, BackgroundProcess> m_processes;

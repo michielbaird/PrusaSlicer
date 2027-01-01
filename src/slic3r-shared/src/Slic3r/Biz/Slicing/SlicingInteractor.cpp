@@ -36,6 +36,11 @@ SlicingInteractor::~SlicingInteractor()
     );
 }
 
+void SlicingInteractor::set_slice_hook_provider(SliceHookProvider provider)
+{
+    m_slice_hook_provider = std::move(provider);
+}
+
 void SlicingInteractor::create_process(
     Domain::Model& model,
     const ProjectMetadata& project_metadata,
@@ -58,7 +63,13 @@ void SlicingInteractor::create_process(
             preset_metadata,
             config,
             bed,
-            id
+            id,
+            SliceHookProvider{[this](const std::string& plugin_id)
+            {
+                if (!m_slice_hook_provider)
+                    throw std::runtime_error("Slicing plugins are not available here");
+                return m_slice_hook_provider(plugin_id);
+            }}
         )
     );
     invoke_background_process_state_changed(id);

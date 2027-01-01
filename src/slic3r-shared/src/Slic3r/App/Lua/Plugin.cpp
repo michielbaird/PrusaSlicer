@@ -18,7 +18,8 @@ namespace fs = boost::filesystem;
 namespace {
 const std::unordered_map<PluginType, std::string> PLUGIN_TYPE_NAMES = {
     {PluginType::ProjectPlugin, "project.plugin"},
-    {PluginType::PrintMode, "print.print_mode"}
+    {PluginType::PrintMode, "print.print_mode"},
+    {PluginType::SlicePlugin, "slice.plugin"}
 };
 }
 
@@ -148,8 +149,9 @@ Plugin::parse(Biz::Lua::LuaEngine& lua, const std::string& bundle_id, const std:
         }
     }
 
-    if (!state["execute"].is<sol::function>()) {
-        return tl::unexpected{"Missing execute() function"};
+    const char* entry_point = meta.type == PluginType::SlicePlugin ? "process_layer" : "execute";
+    if (!state[entry_point].is<sol::function>()) {
+        return tl::unexpected{fmt::format("Missing {}() function", entry_point)};
     }
 
     return Plugin{path, bundle_id, meta};

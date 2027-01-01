@@ -11,6 +11,7 @@
 #include "Slic3r/Domain/Model.hpp"
 #include "Slic3r/Domain/SlicingId.hpp"
 #include "Slic3r/Biz/Slicing/BackgroundProcessState.hpp"
+#include "Slic3r/Biz/Slicing/SliceHookProvider.hpp"
 
 #include <jthread/JThread.hpp>
 
@@ -53,7 +54,8 @@ public:
                       const Domain::Preset::SelectedPresetMetadata& preset_metadata,
                       const Domain::ConfigPack& config,
                       const Domain::BedInstance& bed,
-                      const Domain::SlicingId id);
+                      const Domain::SlicingId id,
+                      SliceHookProvider slice_hook_provider = {});
     BackgroundProcess(std::unique_ptr<Biz::Slicing::IPrint>&& print,
                       Biz::Slicing::IProcessCallbacks& callbacks,
                       Domain::Model& model,
@@ -61,7 +63,8 @@ public:
                       const Domain::Preset::SelectedPresetMetadata& preset_metadata,
                       const Domain::ConfigPack& config,
                       const Domain::BedInstance& bed,
-                      const Domain::SlicingId id);
+                      const Domain::SlicingId id,
+                      SliceHookProvider slice_hook_provider = {});
     ~BackgroundProcess();
 
     /* WARNING! It is up to the caller to ensure update is not called on a running thread! */
@@ -88,6 +91,7 @@ private:
     std::function<StatusCode()> m_get_status;
     Domain::SlicingId m_id;
     BackgroundProcessState m_state;
+    SliceHookProvider m_slice_hook_provider;
 
     JThread::JThread m_thread;
     JThread::JThread m_helper_thread;

@@ -435,6 +435,8 @@ public:
 
 private:
     void make_perimeters();
+    // Called by make_perimeters()
+    void apply_slice_hook(const Biz::Slicing::ISliceHook& hook);
     void prepare_infill();
     void clear_fills();
     void infill();
@@ -561,6 +563,8 @@ public:
     virtual ~Print();
 
     Domain::PrinterTechnology	technology() const noexcept override { return Domain::PrinterTechnology::FFF; }
+
+    bool set_slice_hook(std::shared_ptr<const Biz::Slicing::ISliceHook> hook) override;
 
     // Methods, which change the state of Print / PrintObject / PrintRegion.
     // The following methods are synchronized with process() and export_gcode(),
@@ -721,6 +725,7 @@ public:
     PrintConfigView m_config;
     MetadataSerializeFn m_metadata_serializer;
 
+    std::shared_ptr<const Biz::Slicing::ISliceHook> m_slice_hook;
     PrintObjectPtrs m_objects;
     PrintRegionPtrs m_print_regions;
     Domain::VirtualExtruders m_virtual_extruders;

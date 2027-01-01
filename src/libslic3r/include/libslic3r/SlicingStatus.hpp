@@ -100,6 +100,7 @@ enum class ErrorCode
     EmptyPrint, // "The print is empty. The model is not printable with current print settings."
     InvalidThumbnailRequest,
     InvalidGCodeSubstitutions,
+    SlicePlugin, // The slicing plugin is missing or failed.
 
     // SLA
     NoPadGenerated,
@@ -114,10 +115,15 @@ struct InvalidThumbnailRequestPayload {
     bool invalid_ext{false};
 };
 
+struct SlicePluginErrorPayload {
+    std::string message;
+};
+
 using ErrorPayload = std::variant<
     std::monostate,
     PlaceholderParserErrorPayload,
-    InvalidThumbnailRequestPayload
+    InvalidThumbnailRequestPayload,
+    SlicePluginErrorPayload
 >;
 
 struct Error {

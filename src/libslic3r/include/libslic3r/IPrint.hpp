@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <memory>
 #include <optional>
 #include <variant>
 #include <vector>
@@ -11,6 +12,7 @@
 #include "jthread/JThread.hpp"
 #include "libslic3r/IThumbnailImageGenerator.hpp"
 #include "libslic3r/PrintSteps.hpp"
+#include "libslic3r/SliceHook.hpp"
 #include "libslic3r/SlicingStatus.hpp"
 #include "Slic3r/Domain/PrintStatistics.hpp"
 #include "Slic3r/Domain/SLA/PrintStatistics.hpp"
@@ -78,6 +80,9 @@ public:
         std::optional<SliceUntilStep> slice_until_step
     )                          = 0;
     virtual bool empty() const = 0;
+    /// Set or clear the hook editing walls. Call it only while not slicing.
+    /// Returns whether slicing would now give a different result.
+    virtual bool set_slice_hook(std::shared_ptr<const ISliceHook>) { return false; }
     virtual ~IPrint()          = default;
 
     JThread::StopToken stop_token;

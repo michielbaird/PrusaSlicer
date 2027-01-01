@@ -548,8 +548,21 @@ boost::variant<Point, Scarf::Scarf> Placer::place_seam(
     const size_t layer_index = layer->id() - po->slicing_parameters().raft_layers();
 
     const bool thick_bridges{po->config().get<bool>("thick_bridges")};
+    const bool nearest{
+        po->config().get<Domain::SeamPosition>("seam_position") == Domain::SeamPosition::spNearest};
 
-    if (po->config().get<Domain::SeamPosition>("seam_position") == Domain::SeamPosition::spNearest) {
+    // Seams are planned on external perimeters. A slice hook may leave a layer without any.
+    // The planned seams only reach the highest layer that has one.
+    if (nearest ? this->perimeters_per_layer.at(po)[layer_index].empty() :
+                  layer_index >= this->seams_per_object.at(po).size()
+                      || this->seams_per_object.at(po)[layer_index].empty()) {
+        const Points points{Geometry::to_polygon(loop).points};
+        return *std::min_element(points.begin(), points.end(), [&](const Point &a, const Point &b) {
+            return (a - last_pos).cast<double>().squaredNorm() < (b - last_pos).cast<double>().squaredNorm();
+        });
+    }
+
+    if (nearest) {
         const std::vector<Perimeters::BoundedPerimeter> &perimeters{
             this->perimeters_per_layer.at(po)[layer_index]};
         const auto [seam_choice, perimeter_index] =

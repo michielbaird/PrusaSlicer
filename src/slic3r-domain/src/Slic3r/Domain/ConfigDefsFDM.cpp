@@ -3126,6 +3126,16 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->max = 10000;
     def->init_fn = init_with(3);
 
+    def = defs.add("slice_plugin", typeid(std::string));
+    def->location = Print;
+    def->label = L("Slicing plugin");
+    def->category = ConfigItemDef::Category::Print_CustomGCode;
+    def->option_group = ConfigItemDef::OptionGroup::Print_CustomGCode;
+    def->gui_type = ConfigItemDef::GUIType::textfield;
+    def->tooltip = L("ID of the installed plugin that edits the walls while slicing. "
+                     "Leave empty to use none.");
+    def->init_fn = init_with(std::string());
+
     def = defs.add("post_process", typeid(std::vector<std::string>));
     def->location = Print;
     def->label = L("Post-processing scripts");

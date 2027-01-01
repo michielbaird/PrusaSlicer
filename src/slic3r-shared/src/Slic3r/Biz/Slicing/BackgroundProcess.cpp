@@ -95,7 +95,8 @@ BackgroundProcess::BackgroundProcess(
     const Domain::Preset::SelectedPresetMetadata& preset_metadata,
     const ConfigPack& config,
     const Domain::BedInstance& bed,
-    const Domain::SlicingId id
+    const Domain::SlicingId id,
+    SliceHookProvider slice_hook_provider
 ) :
     m_hw_config_id{preset_metadata.hw_config.id},
     m_print{init_print(preset_metadata.hw_config.technology, callbacks, id)},
@@ -105,7 +106,8 @@ BackgroundProcess::BackgroundProcess(
     m_get_status{[call = std::reference_wrapper(callbacks), id]() {
         return call.get().get_status(id);
     }},
-    m_id{id}
+    m_id{id},
+    m_slice_hook_provider{std::move(slice_hook_provider)}
 {
     this->update(model, project_metadata, preset_metadata, config, bed);
 };
@@ -118,13 +120,15 @@ BackgroundProcess::BackgroundProcess(
     const Domain::Preset::SelectedPresetMetadata& preset_metadata,
     const ConfigPack& config,
     const Domain::BedInstance& bed,
-    const Domain::SlicingId id
+    const Domain::SlicingId id,
+    SliceHookProvider slice_hook_provider
 )
     : m_hw_config_id{preset_metadata.hw_config.id}
     , m_print{std::move(print)}
     , m_on_status{[call = std::reference_wrapper(callbacks), id](const StatusUpdate status) {call.get().on_status(status, id); }}
     , m_get_status{[call = std::reference_wrapper(callbacks), id]() { return call.get().get_status(id); }}
     , m_id{id}
+    , m_slice_hook_provider{std::move(slice_hook_provider)}
 {
     this->update(model, project_metadata, preset_metadata, config, bed);
 };
@@ -196,6 +200,26 @@ void BackgroundProcess::update(
 
     Domain::GCodeMetadata metadata{build_gcode_metadata(project_metadata, preset_metadata, config)};
 
+    // Make the hook first: a changed plugin has to count as a change even with the same config.
+    std::shared_ptr<const ISliceHook> slice_hook;
+    std::optional<Error> plugin_error;
+    const auto* config_fdm = std::get_if<Domain::ConfigPackFDM>(&config);
+    const std::string plugin_id =
+        config_fdm ? config_fdm->print.items.opt("slice_plugin").get<std::string>() : std::string{};
+    if (!plugin_id.empty()) {
+        try {
+            if (!m_slice_hook_provider)
+                throw std::runtime_error("Slicing plugins are not available here");
+            slice_hook = m_slice_hook_provider(plugin_id);
+        } catch (const std::exception& exception) {
+            plugin_error = Error{
+                .code    = ErrorCode::SlicePlugin,
+                .payload = SlicePluginErrorPayload{exception.what()}
+            };
+        }
+    }
+    const bool hook_changed = this->m_print->set_slice_hook(std::move(slice_hook));
+
     const UpdateResult update_result = this->m_print->update(
         model,
         config,
@@ -204,6 +228,11 @@ void BackgroundProcess::update(
         build_metadata_serializer(metadata, preset_metadata, config));
 
     apply_status = update_result.status;
+    if (hook_changed && std::holds_alternative<ApplyStatus::Unchanged>(*apply_status))
+        apply_status = ApplyStatus::Changed{};
+    // Never slice without the plugin the settings ask for.
+    if (plugin_error && !std::holds_alternative<ApplyStatus::InvalidData>(*apply_status))
+        apply_status = ApplyStatus::InvalidData{{*plugin_error}};
     m_state.extruder_candidates = update_result.extruder_candidates;
     m_state.effective_values = update_result.effective_values;
 }

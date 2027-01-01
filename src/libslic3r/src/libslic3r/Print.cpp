@@ -7,6 +7,7 @@
 #include "Slic3r/Domain/SlicingId.hpp"
 #include "Slic3r/Exception.hpp"
 #include "libslic3r/Print.hpp"
+#include "libslic3r/StepsInvalidation.hpp"
 #include "libslic3r/Brim.hpp"
 #include "libslic3r/ClipperUtils.hpp"
 #include "libslic3r/Extruder.hpp"
@@ -1479,6 +1480,25 @@ GeneratedSupportPointsSnapshot get_generated_support_points(const PrintObjectPtr
     }
 
     return result;
+}
+
+bool Print::set_slice_hook(std::shared_ptr<const Biz::Slicing::ISliceHook> hook)
+{
+    const std::string before = m_slice_hook ? m_slice_hook->fingerprint() : std::string{};
+    const std::string after  = hook ? hook->fingerprint() : std::string{};
+    m_slice_hook = std::move(hook);
+    if (before == after)
+        return false;
+    // The walls, and everything made from them, as for a changed wall setting.
+    for (const SlicingSync::Step& step : SlicingSync::propagate(posPerimeters)) {
+        if (const auto* print_step = std::get_if<FDMPrintStep>(&step)) {
+            this->invalidate_step(*print_step);
+        } else {
+            for (PrintObject* object : m_objects)
+                object->invalidate_step(std::get<FDMPrintObjectStep>(step));
+        }
+    }
+    return true;
 }
 
 // Slicing process, running at a background thread.

@@ -2967,6 +2967,58 @@ void GCodeGenerator::initialize_instance(
     m_label_objects.update(&print_instance.print_object.instances()[print_instance.instance_id]);
 }
 
+std::string GCodeGenerator::extrude_sub_layer_paths(const Layer &layer)
+{
+    struct Item
+    {
+        const LayerRegion  *region;
+        const SubLayerPath *sub_layer;
+    };
+    std::vector<Item> items;
+    for (const LayerRegion *region : layer.regions())
+        for (const SubLayerPath &sub_layer : region->sub_layer_paths())
+            items.push_back({region, &sub_layer});
+    if (items.empty())
+        return {};
+    // Lowest first, so that the nozzle never goes down beside what it printed.
+    std::stable_sort(items.begin(), items.end(), [](const Item &a, const Item &b) {
+        return a.sub_layer->z_below > b.sub_layer->z_below + EPSILON;
+    });
+
+    std::string gcode;
+    const double top = m_last_layer_z;
+    for (const Item &item : items) {
+        const Biz::Slicing::ExtrudeConfig config{item.region->region().config()};
+        const Polyline &polyline = item.sub_layer->path.polyline;
+
+        Geometry::ArcWelder::Path path;
+        for (const Point &point : polyline.points)
+            path.push_back(Geometry::ArcWelder::Segment{point});
+
+        // Move above the layer to the start, then down to the height of the path.
+        m_wipe.reset_path();
+        if (this->last_position)
+            gcode += this->retract_and_wipe(config.retract_speed, config.travel_speed);
+        const double lift = config.retract_lift.at(m_writer.extruder()->id());
+        gcode += m_writer.travel_to_z(top + lift, "lift");
+        gcode += m_writer.travel_to_xy(this->point_to_gcode(path.front().point), "move to added path");
+        gcode += m_writer.travel_to_z(top - item.sub_layer->z_below, "lower to added path");
+        this->last_position = path.front().point;
+
+        gcode += this->_extrude(
+            item.sub_layer->path.attributes(), path, comment_perimeter, -1., config,
+            EmitModifiers::create_with_disabled_emits()
+        );
+    }
+
+    // Back to the height of the layer.
+    const Biz::Slicing::ExtrudeConfig config{items.back().region->region().config()};
+    m_wipe.reset_path();
+    gcode += this->retract_and_wipe(config.retract_speed, config.travel_speed);
+    gcode += m_writer.travel_to_z(top, "back to the layer");
+    return gcode;
+}
+
 std::string GCodeGenerator::extrude_slices(
     const InstanceToPrint &print_instance,
     const ObjectLayerToPrint &layer_to_print,
@@ -2980,6 +3032,9 @@ std::string GCodeGenerator::extrude_slices(
         print_object.slicing_parameters().raft_layers() == layer_to_print.object_layer->id();
 
     std::string gcode;
+    if (layer_to_print.object_layer != nullptr)
+        gcode += this->extrude_sub_layer_paths(*layer_to_print.object_layer);
+
     for (const SliceExtrusions &slice_extrusions : slices_extrusions) {
         for (const IslandExtrusions &island_extrusions : slice_extrusions.common_extrusions) {
             if (island_extrusions.infill_first) {

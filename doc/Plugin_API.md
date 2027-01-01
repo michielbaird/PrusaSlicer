@@ -132,6 +132,46 @@ There are two main restrictions to be aware of:
 
 Plugin API reference is located [here](https://prusa.io/ps-plugins/)
 
+## Slicing plugins
+
+A plugin with `info.type = 'slice.plugin'` edits the walls of each layer after they are generated
+and before infill. It defines `process_layer(layer)` instead of `execute(params)`, and its bundle
+lists `"slice.plugin"` in `required_apis`. Parameters are not passed to it yet.
+
+To use one, set the print setting *Slicing plugin* (`slice_plugin`) to `<bundle id>.<plugin id>`.
+Slicing stops with an error when that plugin is missing or fails.
+
+Layers are processed in parallel, each thread with its own interpreter: do not keep state from one
+layer to the next. An edited plugin takes effect after a rescan and the next settings update.
+
+Lengths are in mm.
+
+| `layer` member | Meaning |
+|:--|:--|
+| `index`, `print_z`, `height` | Layer number from 1, its top and its thickness |
+| `outline()` | Rings `{ {x, y}, ... }` bounding the islands and their holes |
+| `walls()` | `{ id, role, closed, width, height }` of each wall; `role` is `external`, `inner` or `overhang` |
+| `points(id)` | Points `{x, y}` of a wall |
+| `scale_flow(id, factor)` | Multiply the flow of a wall |
+| `remove_wall(id)` | Do not print a wall |
+| `add_path{...}` | Add an extrusion within the layer |
+
+`add_path` takes `like` (the id of the wall whose settings and role it takes), `points`,
+`closed`, `z_below` (how far its top lies below the top of the layer), `height`, and optionally
+`width` and `flow`. Added paths are printed before everything else on the layer, the lowest first.
+A layer with added paths has to keep at least one wall. Not supported with several tools or a
+spiral vase.
+
+```lua
+info = { id = "thin_outer", type = "slice.plugin" }
+
+function process_layer(layer)
+    for _, wall in ipairs(layer:walls()) do
+        if wall.role == "external" then layer:scale_flow(wall.id, 0.95) end
+    end
+end
+```
+
 ## Plugin distribution
 
 At the moment plugins can be distributed as signed zip files. The plugin author needs to generate her public and private 

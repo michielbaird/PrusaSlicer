@@ -81,6 +81,13 @@ template class IndexRange<uint32_t>;
 using ExtrusionRange = IndexRange<uint32_t>;
 using ExPolygonRange = IndexRange<uint32_t>;
 
+/// An extrusion printed below the rest of its layer.
+struct SubLayerPath
+{
+    double        z_below{0.};
+    ExtrusionPath path;
+};
+
 class LayerRegion
 {
 public:
@@ -123,6 +130,9 @@ public:
     // ordered collection of extrusion paths to fill surfaces
     // (this collection contains only ExtrusionEntityCollection objects)
     [[nodiscard]] const ExtrusionEntityCollection&  fills() const { return m_fills; }
+
+    // Printed before everything else on the layer, see PrintObject::apply_slice_hook().
+    [[nodiscard]] const std::vector<SubLayerPath>&  sub_layer_paths() const { return m_sub_layer_paths; }
 
     Flow    flow(FlowRole role) const;
     Flow    flow(FlowRole role, double layer_height) const;
@@ -218,6 +228,8 @@ private:
     // ordered collection of extrusion paths to fill surfaces
     // (this collection contains only ExtrusionEntityCollection objects)
     ExtrusionEntityCollection   m_fills;
+
+    std::vector<SubLayerPath>   m_sub_layer_paths;
 
     /**
      * @brief Perimeters and fills before they were split by PrintObject::calculate_extrusion_speed_limits().

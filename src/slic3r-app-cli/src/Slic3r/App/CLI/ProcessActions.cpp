@@ -9,6 +9,7 @@
 #include "Slic3r/App/Init.hpp"
 #include "Slic3r/App/PresetUpdater/PresetUpdaterCLI.hpp"
 #include "Slic3r/App/Lua/PluginCliOps.hpp"
+#include "Slic3r/App/Lua/SliceHookPlugins.hpp"
 #include "Slic3r/Biz/Algorithms/Model.hpp"
 #include "Slic3r/Biz/Config/ConfigSerialize.hpp"
 #include "Slic3r/Biz/Config/SelectedPresetJson.hpp"
@@ -355,6 +356,13 @@ slice_and_export_selected_bed(CLIRuntime& runtime, const std::optional<std::stri
 
     Project& project                        = project_interactor.selected_project();
     const ConfigContainer& config_container = project_interactor.selected_config_container();
+    // The installed plugins, for a project that names a slicing plugin.
+    const auto plugins = std::make_shared<Lua::PluginRegistry>();
+    plugins->scan(resources_dir() + "/lua", true);
+    plugins->scan(data_dir() + "/lua", false);
+    slicing_interactor.set_slice_hook_provider(Lua::slice_hook_provider(
+        [plugins]() -> const auto& { return plugins->plugins(); }
+    ));
     slicing_interactor.update_process(
         project.model(),
         project.metadata(),

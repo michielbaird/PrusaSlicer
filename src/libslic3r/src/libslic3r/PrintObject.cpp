@@ -311,6 +311,9 @@ void PrintObject::make_perimeters()
     m_print->throw_if_canceled();
     SPDLOG_DEBUG("Generating perimeters in parallel - end");
 
+    if (m_print->m_slice_hook)
+        this->apply_slice_hook(*m_print->m_slice_hook);
+
     this->set_done(posPerimeters);
 }
 

@@ -174,6 +174,8 @@ std::string to_display_string(Biz::Slicing::ErrorCode code)
         return _u8L("There is an object with no extrusions in the first layer.");
     case ErrorCode::NoExtrusions:
         return _u8L("No extrusions were generated for objects.");
+    case ErrorCode::SlicePlugin:
+        return _u8L("The slicing plugin failed.");
     case ErrorCode::EmptyPrint:
         return _u8L("The print is empty. The model is not printable with current print settings.");
     case ErrorCode::InvalidThumbnailRequest:
@@ -231,6 +233,9 @@ std::string to_display_string(Biz::Slicing::Error error, const Domain::Project& 
             error_str += "\n - " + _u8L("Some extension in the input is invalid.");
         return error_str;
     }
+    case Biz::Slicing::ErrorCode::SlicePlugin:
+        return to_display_string(error.code) + "\n"
+            + std::get<Biz::Slicing::SlicePluginErrorPayload>(error.payload).message;
     default: return to_display_string(error.code) + item_keys_info + object_info;
     }
 }

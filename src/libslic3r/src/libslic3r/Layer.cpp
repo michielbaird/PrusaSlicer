@@ -728,6 +728,9 @@ inline bool has_compatible_layer_regions(const PrintRegionConfigView &config, co
 // The resulting fill surface is split back among the originating regions.
 void Layer::make_perimeters()
 {
+    for (LayerRegion *layerm : m_regions)
+        layerm->m_sub_layer_paths.clear();
+
     SPDLOG_TRACE("Generating perimeters for layer {}", this->id());
     
     // keep track of regions whose perimeters we have already generated

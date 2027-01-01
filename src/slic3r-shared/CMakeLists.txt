@@ -940,6 +940,11 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/Biz/Slicing/SlicingInteractor.hpp
         src/Slic3r/Biz/Slicing/BackgroundProcess.cpp
         src/Slic3r/Biz/Slicing/SlicingInteractor.cpp
+        include/Slic3r/Biz/Slicing/LuaSliceHook.hpp
+        src/Slic3r/Biz/Slicing/LuaSliceHook.cpp
+        include/Slic3r/Biz/Slicing/SliceHookProvider.hpp
+        include/Slic3r/App/Lua/SliceHookPlugins.hpp
+        src/Slic3r/App/Lua/SliceHookPlugins.cpp
 
         include/Slic3r/Biz/FDMResultCache.hpp
         src/Slic3r/Biz/FDMResultCache.cpp
@@ -1776,6 +1781,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/ProjectInteractorTests.cpp
             test/Slic3r/Biz/BackupStoreTests.cpp
             test/Slic3r/Biz/ExportGcodeTests.cpp
+            test/Slic3r/App/Lua/SliceHookPluginsTests.cpp
             test/Slic3r/Biz/PrintHost/PrintHostPrusaConnectTests.cpp
             test/Slic3r/Biz/PrintHost/PrintHostPrusaConnectLocalTests.cpp
             test/Slic3r/Biz/ConnectPrinter/ConnectPrinterTests.cpp

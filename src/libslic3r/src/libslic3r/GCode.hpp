@@ -309,6 +309,8 @@ private:
         const bool is_first
     );
 
+    // Extrude what lies within the current layer of the object, before anything else of it.
+    std::string     extrude_sub_layer_paths(const Layer &layer);
     std::string extrude_slices(
         const InstanceToPrint &print_instance,
         const ObjectLayerToPrint &layer_to_print,
