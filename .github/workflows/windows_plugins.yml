@@ -1,0 +1,69 @@
+# Builds a portable Windows x64 zip of this branch. Prusa's own Windows workflow
+# calls a private repository, so a fork cannot use it.
+name: Windows build (slice plugins)
+
+on:
+  push:
+    branches:
+      - slice-plugins
+    paths-ignore:
+      - '**.md'
+      - 'doc/**'
+  workflow_dispatch:
+
+concurrency:
+  group: windows-plugins-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache dependencies
+        id: deps
+        uses: actions/cache/restore@v4
+        with:
+          path: deps/build/destdir
+          key: deps-win-x64-${{ hashFiles('deps/**') }}
+
+      - name: Build dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: |
+          choco install nasm --no-progress -y
+          "C:\Program Files\NASM" | Out-File -Append $env:GITHUB_PATH
+          $env:PATH += ";C:\Program Files\NASM"
+          cmake -S deps -B deps/build -G "Visual Studio 17 2022" -A x64 -DDEP_DEBUG=OFF
+          cmake --build deps/build --config Release
+
+      # Saved at once, so that a later compile error does not cost the dependencies.
+      - name: Save dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: deps/build/destdir
+          key: deps-win-x64-${{ hashFiles('deps/**') }}
+
+      - name: Build PrusaSlicer
+        run: |
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DSLIC3R_BUILD_TESTS=OFF -DCMAKE_PREFIX_PATH="$PWD/deps/build/destdir/usr/local"
+          cmake --build build --config Release --parallel
+
+      - name: Package
+        run: |
+          $bin = "build/src/slic3r-app-launcher/Release"
+          # The build links the resources into the output directory; ship a copy.
+          $link = Get-Item "$bin/resources"
+          $resources = $link.Target | Select-Object -First 1
+          cmd /c rmdir "$($link.FullName)"
+          New-Item -ItemType Directory package | Out-Null
+          Copy-Item "$bin/*" package -Recurse -Exclude *.pdb, *.lib, *.exp, *.ilk
+          Copy-Item $resources package/resources -Recurse
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PrusaSlicer-slice-plugins-win64
+          path: package
+          if-no-files-found: error
