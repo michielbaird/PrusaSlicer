@@ -44,7 +44,8 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: deps/build/destdir
-          key: deps-win-x64-${{ hashFiles('deps/**') }}
+          # Not hashed again: deps/ now holds the build, which is too big to hash.
+          key: ${{ steps.deps.outputs.cache-primary-key }}
 
       - name: Build PrusaSlicer
         run: |
